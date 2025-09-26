@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misiurewicz Explorer</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --panel-width: min(340px, 30vw);
+    }
+
+    body {
+      margin: 0;
+      display: flex;
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #1f0930, #05020a 60%);
+      color: #e8e6f0;
+    }
+
+    .sidebar {
+      width: var(--panel-width);
+      padding: 1.5rem 1.5rem 2rem;
+      backdrop-filter: blur(10px);
+      background: rgba(12, 8, 24, 0.75);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: clamp(1.6rem, 2vw, 2.1rem);
+    }
+
+    p {
+      margin: 0.4rem 0;
+      line-height: 1.4;
+      color: rgba(230, 226, 255, 0.88);
+    }
+
+    label {
+      display: block;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.3rem;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    select,
+    input[type="number"],
+    input[type="range"],
+    button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(17, 12, 28, 0.7);
+      color: inherit;
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    button:hover {
+      background: rgba(62, 46, 120, 0.75);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .canvas-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 0.75rem;
+      position: relative;
+    }
+
+    canvas {
+      border-radius: 0.75rem;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
+      background: #000;
+      max-width: 100%;
+      max-height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    #lockIndicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 180, 0.95) 0%, rgba(255, 140, 0, 0.65) 70%, rgba(255, 140, 0, 0) 100%);
+      box-shadow: 0 0 18px rgba(255, 220, 120, 0.85);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    #lockIndicator.visible {
+      opacity: 1;
+    }
+
+    section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .row-controls {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .row-controls > * {
+      flex: 1;
+    }
+
+    .orbit-settings {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 0.35rem 0.5rem;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .orbit-settings label {
+      margin: 0;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+    }
+
+    .orbit-settings output {
+      justify-self: end;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .grouped {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .grouped label {
+      letter-spacing: 0.05em;
+    }
+
+    .inline-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    #runDemo {
+      margin-top: 0.35rem;
+    }
+
+    dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.4rem 1rem;
+      font-size: 0.85rem;
+    }
+
+    dt {
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    dd {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.88);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .note {
+      margin-top: auto;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    @media (max-width: 900px) {
+      body {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .canvas-wrapper {
+        min-height: 60vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <header>
+      <h1>Misiurewicz Explorer</h1>
+      <p>Choose a known Misiurewicz parameter and navigate the Mandelbrot set with pan &amp; zoom to inspect the surrounding spirals and wakes.</p>
+    </header>
+
+    <section>
+      <label for="preset">Misiurewicz parameter</label>
+      <select id="preset"></select>
+    </section>
+
+    <section class="lock-section">
+      <div class="inline-toggle">
+        <input type="checkbox" id="lockPreset" />
+        <label for="lockPreset">Lock to selected point</label>
+      </div>
+      <div class="row-controls">
+        <button id="zoomIn" type="button" disabled>Zoom In</button>
+        <button id="zoomOut" type="button" disabled>Zoom Out</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="inline-toggle">
+        <input type="checkbox" id="fastMode" />
+        <label for="fastMode">Fast rendering mode</label>
+      </div>
+      <button id="liveZoomToggle" type="button" disabled>Start Live Zoom</button>
+    </section>
+
+    <section>
+      <div class="inline-toggle">
+        <input type="checkbox" id="trackpadPinch" />
+        <label for="trackpadPinch">Trackpad pinch zoom (macOS)</label>
+      </div>
+    </section>
+
+    <section>
+      <label>Link Misiurewicz points</label>
+      <div class="row-controls">
+        <select id="linkTarget"></select>
+        <button id="runLink" type="button" disabled>Run Link</button>
+      </div>
+      <button id="runDemo" type="button">Play 6-point Demo</button>
+    </section>
+
+    <section>
+      <label for="iterations">Max iterations</label>
+      <input id="iterations" type="range" min="50" max="5000" step="50" value="600" />
+      <input id="iterationsNumber" type="number" min="50" max="5000" step="50" value="600" />
+    </section>
+
+    <section>
+      <label for="palette">Color palette</label>
+      <select id="palette">
+        <option value="nebula">Nebula blues</option>
+        <option value="ember">Ember storm</option>
+        <option value="aurora">Aurora glass</option>
+        <option value="plasma">Plasma fire</option>
+        <option value="mono">Monochrome</option>
+        <option value="twilight">Twilight haze</option>
+        <option value="citrine">Citrine burst</option>
+        <option value="verdant">Verdant bloom</option>
+      </select>
+    </section>
+
+    <section>
+      <div class="inline-toggle">
+        <input type="checkbox" id="orbitTrapToggle" />
+        <label for="orbitTrapToggle">Orbit trap highlight</label>
+      </div>
+      <div class="orbit-settings" id="orbitControls" hidden>
+        <label for="orbitTrapType">Trap</label>
+        <select id="orbitTrapType">
+          <option value="circle">Circle</option>
+          <option value="lemniscate">Lemniscate</option>
+        </select>
+        <label for="orbitTrapRadius">Radius</label>
+        <input id="orbitTrapRadius" type="range" min="0.03" max="1" step="0.01" value="0.25" />
+        <output id="orbitTrapRadiusDisplay">0.25</output>
+      </div>
+    </section>
+
+    <section>
+      <label>Current view</label>
+      <dl>
+        <dt>Center</dt>
+        <dd id="centerDisplay">0.000000, 0.000000</dd>
+        <dt>Span</dt>
+        <dd id="spanDisplay">0.000000</dd>
+        <dt>Iterations</dt>
+        <dd id="iterDisplay">600</dd>
+      </dl>
+    </section>
+
+    <section>
+      <button id="resetView">Reset View</button>
+    </section>
+
+    <section>
+      <label>Add custom parameter</label>
+      <div class="grouped">
+        <div>
+          <label for="customReal">Real</label>
+          <input id="customReal" type="number" step="0.0000001" value="-0.7" />
+        </div>
+        <div>
+          <label for="customImag">Imag</label>
+          <input id="customImag" type="number" step="0.0000001" value="0.3" />
+        </div>
+        <div>
+          <label for="customPreperiod">Pre-period</label>
+          <input id="customPreperiod" type="number" min="1" step="1" value="3" />
+        </div>
+        <div>
+          <label for="customPeriod">Period</label>
+          <input id="customPeriod" type="number" min="1" step="1" value="1" />
+        </div>
+        <div>
+          <label for="customSpan">Span</label>
+          <input id="customSpan" type="number" min="0.001" step="0.001" value="0.15" />
+        </div>
+        <div>
+          <label for="customIterations">Iterations</label>
+          <input id="customIterations" type="number" min="50" max="5000" step="50" value="900" />
+        </div>
+      </div>
+      <input id="customRays" type="text" placeholder="External rays (comma separated)" />
+      <button id="addCustomPreset">Add and select</button>
+    </section>
+
+    <section>
+      <label>About this point</label>
+      <dl>
+        <dt>Notation</dt>
+        <dd id="notationDisplay">—</dd>
+        <dt>Orbit</dt>
+        <dd id="orbitDisplay">—</dd>
+        <dt>External rays</dt>
+        <dd id="raysDisplay">—</dd>
+      </dl>
+    </section>
+
+    <p class="note">
+      Scroll to zoom, drag to pan. Double-click zooms in, Shift + double-click zooms out. Touch gestures supported on mobile. Enable the lock plus fast mode for precise high-speed zooms around the selected point.
+    </p>
+  </aside>
+
+  <main class="canvas-wrapper">
+    <canvas id="fractalCanvas" width="960" height="720" aria-label="Mandelbrot view"></canvas>
+    <div id="lockIndicator" aria-hidden="true"></div>
+  </main>
+
+  <script id="mandelbrot-worker-source" type="application/x-worker">
+const paletteFns = {
+  nebula: (t) => cosinePalette(
+    t,
+    [0.55, 0.5, 0.45],
+    [0.45, 0.4, 0.55],
+    [1.0, 1.0, 1.0],
+    [0.0, 0.2, 0.45]
+  ),
+  ember: (t) => gradientPalette(t, [
+    [0.0, [16, 8, 28]],
+    [0.25, [110, 25, 60]],
+    [0.55, [210, 75, 40]],
+    [0.8, [255, 150, 50]],
+    [1.0, [255, 230, 180]]
+  ]),
+  aurora: (t) => gradientPalette(t, [
+    [0.0, [4, 20, 35]],
+    [0.35, [25, 160, 180]],
+    [0.7, [140, 230, 180]],
+    [1.0, [220, 250, 255]]
+  ]),
+  plasma: (t) => gradientPalette(t, [
+    [0.0, [30, 10, 60]],
+    [0.3, [120, 35, 140]],
+    [0.6, [220, 100, 70]],
+    [1.0, [255, 240, 120]]
+  ]),
+  mono: (t) => {
+    const value = to255(t * 255);
+    return [value, value, value];
+  },
+  twilight: (t) => gradientPalette(t, [
+    [0.0, [12, 18, 58]],
+    [0.3, [65, 46, 128]],
+    [0.6, [160, 80, 188]],
+    [0.85, [230, 180, 220]],
+    [1.0, [255, 235, 245]]
+  ]),
+  citrine: (t) => gradientPalette(t, [
+    [0.0, [10, 25, 8]],
+    [0.25, [45, 90, 25]],
+    [0.5, [160, 140, 20]],
+    [0.75, [240, 200, 25]],
+    [1.0, [255, 245, 180]]
+  ]),
+  verdant: (t) => gradientPalette(t, [
+    [0.0, [6, 30, 18]],
+    [0.35, [22, 120, 60]],
+    [0.6, [80, 200, 120]],
+    [0.85, [155, 235, 160]],
+    [1.0, [220, 250, 210]]
+  ])
+};
+
+const trapSamplers = {
+  circle: (dx, dy, cfg) => {
+    const dist = Math.hypot(dx, dy);
+    return Math.abs(dist - cfg.radius);
+  },
+  lemniscate: (dx, dy, cfg) => {
+    const r2 = dx * dx + dy * dy;
+    if (r2 === 0) {
+      return cfg.radius;
+    }
+    const cos2theta = (dx * dx - dy * dy) / r2;
+    const target = cfg.radius * Math.max(Math.abs(cos2theta), 1e-6);
+    return Math.abs(Math.sqrt(r2) - target);
+  }
+};
+
+if (typeof self !== 'undefined' && typeof document === 'undefined') {
+  self.onmessage = (event) => {
+    const message = event.data;
+    if (message && message.cmd === 'render') {
+      renderFractal(message);
+    }
+  };
+}
+
+function renderFractal({
+  taskId,
+  width,
+  height,
+  centerX,
+  centerY,
+  scale,
+  maxIter,
+  fastMode = false,
+  palette,
+  orbitTrap = {}
+}) {
+  const paletteFn = paletteFns[palette] || paletteFns.nebula;
+  const trapEnabled = Boolean(orbitTrap.enabled);
+  const trapSampler = trapEnabled ? (trapSamplers[orbitTrap.type] || trapSamplers.circle) : null;
+  const trapCenterRe = orbitTrap.centerRe || 0;
+  const trapCenterIm = orbitTrap.centerIm || 0;
+  const trapRadius = clamp(orbitTrap.radius || 0.25, 0.01, 10);
+  const pixelsPerUnit = Math.max(scale * width, 1e-6);
+  const chunkHeightBase = fastMode ? 192 : 160;
+  const chunkHeight = clamp(Math.round(chunkHeightBase / pixelsPerUnit), fastMode ? 4 : 6, fastMode ? 128 : 96);
+  const startTime = performance.now();
+  let processedPixels = 0;
+
+  for (let yStart = 0; yStart < height; yStart += chunkHeight) {
+    const rows = Math.min(chunkHeight, height - yStart);
+    const buffer = new Uint8ClampedArray(width * rows * 4);
+
+    for (let row = 0; row < rows; row++) {
+      const y = yStart + row;
+      const imaginary = centerY + (y - height / 2) * scale;
+      for (let x = 0; x < width; x++) {
+        const real = centerX + (x - width / 2) * scale;
+
+        let zr = 0;
+        let zi = 0;
+        let zr2 = 0;
+        let zi2 = 0;
+        let iter = 0;
+        let trapMetric = Number.POSITIVE_INFINITY;
+
+        while ((zr2 + zi2 <= 4) && iter < maxIter) {
+          const tempZi = 2 * zr * zi + imaginary;
+          const tempZr = zr2 - zi2 + real;
+          zr = tempZr;
+          zi = tempZi;
+          zr2 = zr * zr;
+          zi2 = zi * zi;
+          iter++;
+
+          if (trapSampler) {
+            const dx = zr - trapCenterRe;
+            const dy = zi - trapCenterIm;
+            const metric = trapSampler(dx, dy, { radius: trapRadius });
+            if (metric < trapMetric) {
+              trapMetric = metric;
+            }
+          }
+        }
+
+        const idx = (row * width + x) * 4;
+        if (iter === maxIter) {
+          applyInteriorColor(buffer, idx, trapMetric, trapSampler, trapRadius);
+        } else {
+          applyExteriorColor(buffer, idx, zr2, zi2, iter, maxIter, paletteFn, trapMetric, trapSampler, trapRadius, fastMode);
+        }
+      }
+    }
+
+    processedPixels += width * rows;
+
+    self.postMessage({
+      type: 'chunk',
+      taskId,
+      rowStart: yStart,
+      rowCount: rows,
+      width,
+      buffer
+    }, [buffer.buffer]);
+  }
+
+  const duration = performance.now() - startTime;
+  self.postMessage({
+    type: 'stats',
+    taskId,
+    durationMs: duration,
+    pixels: processedPixels,
+    avgNsPerPixel: processedPixels > 0 ? (duration * 1e6) / processedPixels : null
+  });
+}
+
+function applyInteriorColor(buffer, idx, trapMetric, trapSampler, trapRadius) {
+  const base = [7, 5, 14];
+  if (trapSampler && Number.isFinite(trapMetric)) {
+    const factor = clamp(Math.exp(-6 * trapMetric / trapRadius), 0, 0.85);
+    const mixed = mixColors(base, [185, 210, 255], factor);
+    buffer[idx] = mixed[0];
+    buffer[idx + 1] = mixed[1];
+    buffer[idx + 2] = mixed[2];
+    buffer[idx + 3] = 255;
+  } else {
+    buffer[idx] = base[0];
+    buffer[idx + 1] = base[1];
+    buffer[idx + 2] = base[2];
+    buffer[idx + 3] = 255;
+  }
+}
+
+function applyExteriorColor(buffer, idx, zr2, zi2, iter, maxIter, paletteFn, trapMetric, trapSampler, trapRadius, fastMode) {
+  let t;
+  if (fastMode) {
+    t = iter / maxIter;
+  } else {
+    const magnitudeSq = zr2 + zi2;
+    const logZn = Math.log(Math.max(magnitudeSq, 1e-8)) / 2;
+    const nu = Math.log(Math.max(logZn / Math.log(2), 1e-8)) / Math.log(2);
+    const smoothIter = iter + 1 - nu;
+    t = smoothIter / maxIter;
+  }
+  const base = paletteFn(clamp(t, 0, 1));
+
+  if (trapSampler && Number.isFinite(trapMetric)) {
+    const factor = clamp(Math.exp(-10 * trapMetric / trapRadius), 0, 0.95);
+    const highlight = [255, 235, 180];
+    const mixed = mixColors(base, highlight, factor);
+    buffer[idx] = mixed[0];
+    buffer[idx + 1] = mixed[1];
+    buffer[idx + 2] = mixed[2];
+    buffer[idx + 3] = 255;
+  } else {
+    buffer[idx] = base[0];
+    buffer[idx + 1] = base[1];
+    buffer[idx + 2] = base[2];
+    buffer[idx + 3] = 255;
+  }
+}
+
+function cosinePalette(t, a, b, c, d) {
+  return [0, 1, 2].map((i) => {
+    const value = a[i] + b[i] * Math.cos(2 * Math.PI * (c[i] * t + d[i]));
+    return to255(value * 255);
+  });
+}
+
+function gradientPalette(t, stops) {
+  const clamped = clamp(t, 0, 1);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [posA, colorA] = stops[i];
+    const [posB, colorB] = stops[i + 1];
+    if (clamped >= posA && clamped <= posB) {
+      const span = Math.max(posB - posA, 1e-6);
+      const localT = (clamped - posA) / span;
+      return mixColors(colorA, colorB, localT);
+    }
+  }
+  const lastColor = stops[stops.length - 1][1];
+  return [to255(lastColor[0]), to255(lastColor[1]), to255(lastColor[2])];
+}
+
+function mixColors(colorA, colorB, amount) {
+  const clamped = clamp(amount, 0, 1);
+  const inverse = 1 - clamped;
+  return [
+    to255(colorA[0] * inverse + colorB[0] * clamped),
+    to255(colorA[1] * inverse + colorB[1] * clamped),
+    to255(colorA[2] * inverse + colorB[2] * clamped)
+  ];
+}
+
+function to255(value) {
+  return Math.round(clamp(value, 0, 255));
+}
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max);
+}
+  </script>
+
+  <script src="app.js"></script>
+</body>
+</html>
